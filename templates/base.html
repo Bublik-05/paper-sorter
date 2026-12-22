@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} - Paper Sorter</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page">
+  <header>
+    <img src="{{ url_for('static', filename='logo.svg') }}" width="96" height="96" alt="">
+    <div>
+      <h1>Paper Sorter</h1>
+      <p>Automatic grouping of scientific papers by research area</p>
+    </div>
+  </header>
+  <nav>
+    {% for endpoint, name in [('home', 'Groups'), ('check', 'Check a paper'), ('upload', 'Upload papers'), ('results', 'Experiments'), ('about', 'How it works')] %}
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} class="here" aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </nav>
+  <main>{% block body %}{% endblock %}</main>
+  <footer><b>Authors: Пернебек Абылай, Хасан Жасурбек</b><br>Machine Learning project, 2026. Runs on this computer: papers are not sent to the internet.</footer>
+</div>
+{% block script %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ name }}{% endblock %}
+{% block body %}
+<p><a href="{{ url_for('home') }}">&lt;&lt; All groups</a></p>
+<section class="window">
+  <h2>New group: {{ name }} ({{ papers|length }})</h2>
+  <div class="inside">
+    <p>You created this group yourself. The main groups did not change.</p>
+    {% for p in papers %}
+    <details><summary>{{ p.title|plain }}</summary><p>{{ p.abstract|plain }}</p></details>
+    {% endfor %}
+    <form method="post" action="{{ url_for('delete_new_group') }}" onsubmit="return confirm('Delete this group and its papers?')">
+      <input type="hidden" name="name" value="{{ name }}"><button>Delete this group</button></form>
+  </div>
+</section>
+{% endblock %}

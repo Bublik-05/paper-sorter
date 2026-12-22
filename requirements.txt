@@ -1,0 +1,7 @@
+numpy>=2,<3
+pandas>=2.2,<4
+scikit-learn>=1.7,<2
+simplemma>=1.1,<2
+sentence-transformers>=5,<7
+flask>=3,<4
+joblib>=1.4,<2

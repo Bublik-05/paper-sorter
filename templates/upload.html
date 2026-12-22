@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Upload papers{% endblock %}
+{% block body %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<section class="window">
+  <h2>Upload your own papers</h2>
+  <div class="inside">
+    <p>You need a CSV table in English with the columns <b>title</b> and <b>abstract</b>, from 10 to {{ limit }} papers.
+    <a href="{{ url_for('static', filename='example.csv') }}" download>Download an example</a></p>
+    <form method="post" enctype="multipart/form-data" id="form">
+      <p><label for="file">File</label><br><input type="file" id="file" name="file" accept=".csv" required></p>
+      <p><label for="method">Method</label><br><select id="method" name="method">
+        {% for id, name in methods.items() %}<option value="{{ id }}"{% if id == 'combined' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></p>
+      <p><label for="k">Number of groups (leave empty to choose automatically)</label><br><input id="k" name="k" type="number" min="2" max="50" aria-describedby="khint"><br><small id="khint">If you have fewer than 1000 papers, it is better to write the number yourself.</small></p>
+      <p><button id="go">Sort the papers</button></p>
+      <p id="wait" role="status" hidden>Working... A big file can take a few minutes. Please do not close the page.</p>
+    </form>
+  </div>
+</section>
+{% endblock %}
+{% block script %}<script>
+document.getElementById("form").onsubmit = () => {
+  document.getElementById("go").disabled = true;
+  document.getElementById("wait").hidden = false;
+};
+</script>{% endblock %}

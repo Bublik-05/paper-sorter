@@ -1,0 +1,5 @@
+method,false_alarms,far_fields_found
+TF-IDF (baseline),0.03500000000000003,0.4
+Cleaning + TF-IDF + LSA,0.02749999999999997,0.4
+MiniLM sentence embeddings,0.05249999999999999,1.0
+MiniLM + LSA,0.04349999999999998,1.0

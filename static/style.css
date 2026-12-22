@@ -1,0 +1,45 @@
+/* A small site in the style of the late 1990s. */
+* { box-sizing: border-box; }
+/* Always keep the scroll bar, otherwise short pages jump sideways. */
+html { overflow-y: scroll; }
+body { margin: 0; padding: 16px 8px; background: #bfd0dc url("background.svg"); color: #000; font: 16px/1.45 Verdana, Tahoma, Geneva, sans-serif; }
+.page { max-width: 920px; margin: 0 auto; background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; padding: 4px; }
+header { min-height: 112px; display: flex; align-items: center; gap: 16px; background: #000080; color: #fff; padding: 12px 16px; }
+header img { flex: none; image-rendering: pixelated; }
+h1 { margin: 0; font: bold 40px/1.1 "Times New Roman", Times, serif; color: #ff0; text-shadow: 2px 2px 0 #000; }
+header p { margin: 4px 0 0; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0; }
+nav a, .button, button { display: inline-block; padding: 6px 12px; font: inherit; color: #000; text-decoration: none; background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; cursor: pointer; }
+nav a.here, button:active, .button:active { border-color: #404040 #fff #fff #404040; background: #dfdfdf; }
+/* Looks bold but keeps the same width, so the other buttons do not move. */
+nav a.here { text-shadow: 0.7px 0 currentColor; }
+button:disabled { color: #555; cursor: wait; }
+a { color: #0000c0; }
+a:visited { color: #700070; }
+nav a:visited, .button:visited { color: #000; }
+:focus-visible { outline: 2px dotted #000; outline-offset: 2px; }
+.window { margin: 0 0 10px; border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+h2 { margin: 2px; padding: 4px 8px; background: #000080; color: #fff; font-size: 16px; overflow-wrap: anywhere; }
+.inside { margin: 4px; padding: 6px 12px; background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; }
+.inside form { margin: 8px 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+th, td { border: 1px solid #808080; padding: 5px 8px; text-align: left; vertical-align: top; }
+th { background: #dfdfdf; }
+.matrix td { text-align: center; }
+.nowrap { white-space: nowrap; }
+.bar { display: inline-block; height: 11px; background: #000080; }
+input, select, textarea { font: inherit; max-width: 100%; padding: 4px; border: 2px solid; border-color: #808080 #dfdfdf #dfdfdf #808080; background: #fff; color: #000; border-radius: 0; }
+#title, textarea { width: 100%; }
+details { border-bottom: 1px solid #c0c0c0; padding: 5px 0; }
+summary { cursor: pointer; }
+.answer { font-size: 20px; font-weight: bold; }
+.error { margin: 0 0 10px; padding: 10px; background: #ffffc0; border: 2px solid #a00000; }
+.legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0000c0; }
+.legend .full { background: #0000c0; }
+.legend .ring { margin-left: 14px; }
+.tag { white-space: nowrap; padding: 0 5px; font-size: 13px; background: #ffffe1; border: 1px solid #808080; }
+.map { position: relative; }
+canvas { display: block; width: 100%; border: 1px solid #808080; cursor: pointer; }
+#tip { position: absolute; max-width: 280px; padding: 4px 8px; background: #ffffe1; border: 1px solid #000; font-size: 13px; pointer-events: none; }
+footer { padding: 8px; font-size: 13px; text-align: center; }

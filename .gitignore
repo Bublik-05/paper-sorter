@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Big or downloadable files
+ArXiv-10.csv
+models/*
+!models/site_model.joblib
+
+# User's own new groups
+saved/

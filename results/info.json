@@ -1,0 +1,6 @@
+{
+  "train": 5000,
+  "test": 2000,
+  "topics": 10,
+  "lsa_weight": 0.75
+}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Check a paper{% endblock %}
+{% block body %}
+{% macro new_group_form() %}
+    {% if result.already %}<p>It looks like your group <b>{{ result.name }}</b> (papers: {{ result.already }}). Add it there, or write another name.</p>
+    {% else %}<p>It looks like a new area: <b>{{ result.name }}</b>. Create this group, or write a better name.</p>{% endif %}
+    <form method="post" action="{{ url_for('add_to_new_group') }}">
+      <input type="hidden" name="title" value="{{ title }}"><input type="hidden" name="abstract" value="{{ abstract }}">
+      <label for="name">Group name:</label> <input id="name" name="name" value="{{ result.name }}" maxlength="40" required>
+      <button>{{ "Add to the group" if result.already else "Create the group" }}</button>
+    </form>
+{% endmacro %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if result %}
+<section class="window">
+  <h2>Answer</h2>
+  <div class="inside">
+    {% if result.fits %}
+    <p class="answer">Group {{ result.group.group }}: <a href="{{ url_for('group', number=result.group.group) }}">{{ result.group.name }}</a></p>
+    <p>Keywords: {{ result.group.keywords }}</p>
+    {% if result.second %}<p><b>Also close to group {{ result.second.group }}:</b> <a href="{{ url_for('group', number=result.second.group) }}">{{ result.second.name }}</a>. This paper stands between two areas.</p>{% endif %}
+    {% if result.name %}<details><summary>Not the right group? Create a new one</summary>{{ new_group_form() }}</details>{% endif %}
+    {% else %}
+    <p class="answer">(!) This paper does not fit any group</p>
+    {% if result.name %}
+    {{ new_group_form() }}
+    {% else %}<p>It is too different from the papers in this collection.</p>{% endif %}
+    {% endif %}
+    <p>Similarity to the closest papers: <b>{{ '%.2f'|format(result.closeness) }}</b>. A paper fits if it has {{ '%.2f'|format(threshold) }} or more. This is not a probability.</p>
+    <p><b>Closest papers:</b></p>
+    <div class="scroll"><table><tr><th>Similarity</th><th>Group</th><th>Title</th></tr>
+    {% for n in result.neighbors %}<tr><td>{{ '%.2f'|format(n.similarity) }}</td><td><a href="{{ url_for('group', number=n.group) }}">{{ n.group }}. {{ names[n.group] }}</a></td><td>{{ n.title|plain }}</td></tr>{% endfor %}</table></div>
+  </div>
+</section>
+{% endif %}
+<section class="window">
+  <h2>Check a new paper</h2>
+  <div class="inside">
+    <p>Paste an English title and abstract. The program will look for a suitable group in: {{ collection }}.</p>
+    <form method="post">
+      <p><label for="title">Title</label><br><input id="title" name="title" value="{{ title }}" required></p>
+      <p><label for="abstract">Abstract</label><br><textarea id="abstract" name="abstract" rows="9" required>{{ abstract }}</textarea></p>
+      <p><button>Find the group</button>
+      <button type="button" data-example="space">Example: astronomy</button>
+      <button type="button" data-example="law">Example: another area</button></p>
+    </form>
+  </div>
+</section>
+{% endblock %}
+{% block script %}<script>
+const examples = {
+  space: ["Dust around a young star", "We present infrared observations of a disk of gas and dust around a young star. The bright rings suggest that planets are forming there. We estimate the mass of the disk and compare it with other stars in the same cluster."],
+  law: ["Judicial independence and constitutional courts", "This article examines how constitutional courts in post-war Europe interpreted property rights, legislative intent and the appointment of judges."]
+};
+document.querySelectorAll("[data-example]").forEach(button => button.onclick = () => {
+  [document.getElementById("title").value, document.getElementById("abstract").value] = examples[button.dataset.example];
+});
+</script>{% endblock %}

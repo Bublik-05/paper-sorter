@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Groups{% endblock %}
+{% block body %}
+<section class="window">
+  <h2>{{ collection }}</h2>
+  <div class="inside">
+    <p><b>{{ model.papers|length }}</b> papers were sorted into <b>{{ model.k }}</b> groups. Method: {{ methods[model.method] }}.</p>
+    {% if not is_main and (damaged or repeated) %}<p>Skipped rows: {{ repeated }} repeated or empty, {{ damaged }} damaged.</p>{% endif %}
+    <form method="post" action="{{ url_for('reset') }}">
+      <a class="button" href="{{ url_for('export') }}">Save as CSV</a>
+      {% if not is_main %}<button>Back to ArXiv-10</button>{% endif %}
+    </form>
+  </div>
+</section>
+<section class="window">
+  <h2>Map of papers</h2>
+  <div class="inside">
+    <p>Every dot is a paper. Choose a group to see its papers, or click a dot to open its group.</p>
+    <p><label for="pick">Show group:</label>
+    <select id="pick"><option value="0">none</option>{% for g in groups %}<option value="{{ g.group }}"{% if loop.first %} selected{% endif %}>{{ g.group }}. {{ g.name }}</option>{% endfor %}</select></p>
+    <p class="legend"><span class="dot full"></span> papers of this group
+      <span class="dot ring"></span> papers of another group that are also close to this one</p>
+    <div class="map"><canvas id="map" role="img" aria-label="Map of papers. The same groups are listed in the table below."></canvas><div id="tip" hidden></div></div>
+    <p><b>Why is a dot sometimes among the dots of another group?</b> The program compares papers by hundreds of numbers, and the flat map keeps only two, so some dots are not in their exact place. Trust the group of the dot, not its position.</p>
+  </div>
+</section>
+<section class="window">
+  <h2>Groups</h2>
+  <div class="inside scroll">
+    <table>
+      <tr><th>No.</th><th>Papers</th><th>Keywords</th><th>Most typical paper</th></tr>
+      {% for g in groups %}
+      <tr><td>{{ g.group }}</td><td>{{ g.papers }}</td>
+      <td><a href="{{ url_for('group', number=g.group) }}"><b>{{ g.name }}</b></a><br>{{ g.keywords }}</td>
+      <td>{{ g.typical[0]|plain }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</section>
+{% if new_groups %}
+<section class="window">
+  <h2>New groups</h2>
+  <div class="inside scroll">
+    <p>You created them for papers from other areas. The main groups did not change.</p>
+    <table>
+      <tr><th>Name</th><th>Papers</th></tr>
+      {% for name, papers in new_groups.items() %}<tr><td><a href="{{ url_for('new_group', name=name) }}"><b>{{ name }}</b></a></td><td>{{ papers|length }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block script %}<script src="{{ url_for('static', filename='map.js') }}"></script>{% endblock %}

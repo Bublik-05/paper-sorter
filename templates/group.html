@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Group {{ group.group }}{% endblock %}
+{% block body %}
+<p><a href="{{ url_for('home') }}">&lt;&lt; All groups</a></p>
+<section class="window">
+  <h2>Group {{ group.group }}: {{ group.name }}</h2>
+  <div class="inside">
+    <p><b>Keywords:</b> {{ group.keywords }}</p>
+    {% if group.topics %}<p><b>Real topics inside</b> (the model never saw them): {{ group.topics }}</p>{% endif %}
+    <p><b>Most typical papers:</b></p>
+    <ol>{% for t in group.typical %}<li>{{ t|plain }}</li>{% endfor %}</ol>
+  </div>
+</section>
+<section class="window">
+  <h2>{{ "Papers of other groups that are also close to this one" if mixed else "Papers" }} ({{ found }})</h2>
+  <div class="inside">
+    <p>{% if mixed %}<a href="{{ url_for('group', number=group.group) }}">Show the papers of this group</a>{% elif total_mixed %}<a href="{{ url_for('group', number=group.group, mixed=1) }}">{{ total_mixed }} papers of other groups are also close to this one</a>{% endif %}</p>
+    <form>{% if mixed %}<input type="hidden" name="mixed" value="1">{% endif %}<label for="q">Find in this group:</label> <input id="q" name="q" value="{{ query }}"> <button>Find</button></form>
+    {% for p in papers %}
+    <details><summary>{{ p.title|plain }}{% if mixed %} <span class="tag">{{ p.main }}. {{ names[p.main] }}</span>{% elif p.second %} <span class="tag">also close to {{ p.second }}. {{ names[p.second] }}</span>{% endif %}</summary><p>{{ p.abstract|plain }}</p></details>
+    {% else %}<p>Nothing was found. Try another word.</p>{% endfor %}
+    {% if pages > 1 %}<p>
+      {% if page > 1 %}<a href="{{ url_for('group', number=group.group, q=query or none, mixed=1 if mixed else none, page=page-1) }}">&lt;&lt; Back</a>{% endif %}
+      Page {{ page }} of {{ pages }}
+      {% if page < pages %}<a href="{{ url_for('group', number=group.group, q=query or none, mixed=1 if mixed else none, page=page+1) }}">Next &gt;&gt;</a>{% endif %}</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

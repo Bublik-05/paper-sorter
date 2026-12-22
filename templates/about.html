@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block body %}
+<section class="window">
+  <h2>How it works</h2>
+  <div class="inside">
+    <ol>
+      <li><b>Data.</b> 5000 English papers from the ArXiv-10 collection: 500 from each of 10 topics. Only the title and the abstract are used.</li>
+      <li><b>Cleaning.</b> Formulas and common words are removed. Words get their dictionary form: "galaxies" becomes "galaxy".</li>
+      <li><b>Text to numbers.</b> TF-IDF finds important words, and LSA compresses them to 50 numbers. MiniLM, a ready neural network, describes the meaning of the text.</li>
+      <li><b>Grouping.</b> K-Means puts papers with similar numbers together. It does not know the real topics.</li>
+      <li><b>Keywords.</b> For each group the program finds words that are frequent inside it and rare outside.</li>
+      <li><b>New papers.</b> A new paper goes to the nearest group. If it is not similar to any known papers, the program says so and suggests a name for a new group. You decide whether to create it. The main groups never change.</li>
+      <li><b>Mixed papers.</b> If two groups are almost equally near, the program shows both: the main group and the second one.</li>
+    </ol>
+  </div>
+</section>
+<section class="window">
+  <h2>Limits</h2>
+  <div class="inside">
+    <ul>
+      <li>Only English is supported for now.</li>
+      <li>The groups are a hint, not an expert decision.</li>
+      <li>On the map only nearby dots can be compared. The distance between far groups has no meaning.</li>
+    </ul>
+    <p>Data: ArXiv-10, Farhangi et al., "Protoformer: Embedding Prototypes for Transformers", PAKDD 2022 (CC BY 4.0). Neural network: all-MiniLM-L6-v2 (Apache 2.0).</p>
+  </div>
+</section>
+{% endblock %}
