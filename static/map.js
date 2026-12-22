@@ -47,7 +47,7 @@ canvas.onmousemove = event => {
   const s = near(event);
   tip.hidden = !s;
   if (!s) return;
-  tip.textContent = `${s.title} (group ${nameOf(s.group)}${s.second ? "; also close to " + nameOf(s.second) : ""})`;
+  tip.textContent = `${s.title} (${canvas.dataset.groupLabel.toLowerCase()} ${nameOf(s.group)}${s.second ? "; " + canvas.dataset.secondLabel + " " + nameOf(s.second) : ""})`;
   tip.style.left = Math.max(0, Math.min(s.x + 10, canvas.clientWidth - tip.offsetWidth)) + "px";
   tip.style.top = (s.y + 14) + "px";
 };

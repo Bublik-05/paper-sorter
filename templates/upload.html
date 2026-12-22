@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Upload papers{% endblock %}
+{% block title %}{{ tr("Upload papers") }}{% endblock %}
 {% block body %}
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ tr_message(error) }}</p>{% endif %}
 <p id="upload-error" class="error" role="alert" tabindex="-1" hidden></p>
 <section class="window">
-  <h2>Upload your own papers</h2>
+  <h2>{{ tr("Upload your own papers") }}</h2>
   <div class="inside">
-    <p>You need a CSV table in English with the columns <b>title</b> and <b>abstract</b>, from 10 to {{ limit }} papers and up to {{ limit_mb }} MiB.
-    <a href="{{ url_for('static', filename='example.csv') }}" download>Download an example</a></p>
+    <p>{{ tr("You need a CSV table in English with the columns") }} <b>title</b> {{ tr('and') }} <b>abstract</b>, {{ tr('from 10 to {limit} papers and up to {limit_mb} MiB.', limit=limit, limit_mb=limit_mb) }}
+    <a href="{{ url_for('static', filename='example.csv') }}" download>{{ tr("Download an example") }}</a></p>
     <form method="post" enctype="multipart/form-data" id="form">
-      <p><label for="file">File</label><br><input type="file" id="file" name="file" accept=".csv" required></p>
-      <p><label for="method">Method</label><br><select id="method" name="method">
-        {% for id, name in methods.items() %}<option value="{{ id }}"{% if id == 'combined' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></p>
-      <p><label for="k">Number of groups (leave empty to choose automatically)</label><br><input id="k" name="k" type="number" min="2" max="50" aria-describedby="khint"><br><small id="khint">If you have fewer than 1000 papers, it is better to write the number yourself.</small></p>
-      <p><button id="go">Sort the papers</button></p>
+      <p><label for="file">{{ tr("File") }}</label><br><input type="file" id="file" name="file" accept=".csv" required></p>
+      <p><label for="method">{{ tr("Method") }}</label><br><select id="method" name="method">
+        {% for id, name in methods.items() %}<option value="{{ id }}"{% if id == 'combined' %} selected{% endif %}>{{ tr(name) }}</option>{% endfor %}</select></p>
+      <p><label for="k">{{ tr("Number of groups (leave empty to choose automatically)") }}</label><br><input id="k" name="k" type="number" min="2" max="50" aria-describedby="khint"><br><small id="khint">{{ tr("If you have fewer than 1000 papers, it is better to write the number yourself.") }}</small></p>
+      <p><button id="go">{{ tr("Sort the papers") }}</button></p>
       <div id="wait" hidden>
-        <p id="upload-status" role="status">Uploading file…</p>
+        <p id="upload-status" role="status">{{ tr("Uploading file…") }}</p>
         <progress id="progress-bar" max="100" value="0" aria-labelledby="upload-status" style="width: min(360px, 100%)"></progress>
         <span id="percent" aria-hidden="true">0%</span>
         <span aria-hidden="true"> · </span>
-        <span id="elapsed">0 s</span>
-        <p><small>Large files can take several minutes or longer on CPU.</small></p>
+        <span id="elapsed">{{ tr("0 s") }}</span>
+        <p><small>{{ tr("Large files can take several minutes or longer on CPU.") }}</small></p>
       </div>
     </form>
   </div>
@@ -67,7 +67,7 @@ form.addEventListener("submit", async event => {
   wait.hidden = false;
   bar.value = 0;
   percent.textContent = "0%";
-  showProgress(0, "Uploading file…");
+  showProgress(0, {{ tr('Uploading file…')|tojson }});
   let previousStep = performance.now();
   let animation;
   const draw = now => {
@@ -79,7 +79,7 @@ form.addEventListener("submit", async event => {
   };
   animation = requestAnimationFrame(draw);
   const started = performance.now();
-  const tick = () => { elapsed.textContent = `${Math.floor((performance.now() - started) / 1000)} s`; };
+  const tick = () => { elapsed.textContent = `${Math.floor((performance.now() - started) / 1000)} ${ {{ tr('s')|tojson }} }`; };
   tick();
   const timer = setInterval(tick, 250);
   const controller = new AbortController();
@@ -104,7 +104,7 @@ form.addEventListener("submit", async event => {
     if (response.ok && response.redirected) {
       await new Promise(resolve => {
         progressFinished = resolve;
-        showProgress(100, "Finished. Opening results…");
+        showProgress(100, {{ tr('Finished. Opening results…')|tojson }});
       });
       await new Promise(resolve => setTimeout(resolve, 150));
       window.location.assign(response.url);
@@ -113,9 +113,9 @@ form.addEventListener("submit", async event => {
     }
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     error.textContent = page.querySelector(".error")?.textContent.trim()
-      || `The upload could not be completed (${response.status}).`;
+      || {{ tr('The upload could not be completed ({status}).')|tojson }}.replace('{status}', response.status);
   } catch {
-    error.textContent = "Could not connect to Paper Sorter. Check that the server is running and try again.";
+    error.textContent = {{ tr('Could not connect to Paper Sorter. Check that the server is running and try again.')|tojson }};
   } finally {
     clearInterval(timer);
     cancelAnimationFrame(animation);

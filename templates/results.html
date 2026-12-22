@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Experiments{% endblock %}
+{% block title %}{{ tr("Experiments") }}{% endblock %}
 {% block body %}
-{% if not comparison %}<p class="error">There are no results yet. Run 'python experiment.py' first.</p>{% else %}
+{% if not comparison %}<p class="error">{{ tr("There are no results yet. Run 'python experiment.py' first.") }}</p>{% else %}
 <section class="window">
-  <h2>Which method is better?</h2>
+  <h2>{{ tr("Which method is better?") }}</h2>
   <div class="inside">
-    <p>Measured on 2000 papers that the models never saw. ARI shows how well the groups match the real arXiv topics: 1 is a perfect match, 0 is random. It is not a percentage of correct answers.</p>
+    <p>{{ tr("Measured on 2000 papers that the models never saw. ARI shows how well the groups match the real arXiv topics: 1 is a perfect match, 0 is random. It is not a percentage of correct answers.") }}</p>
     <div class="scroll"><table>
-      <tr><th>Method</th><th>ARI, 10 groups</th><th>NMI</th><th>Stability</th><th>Groups chosen automatically</th></tr>
-      {% for r in comparison %}<tr><td>{{ r.method }}</td>
+      <tr><th>{{ tr("Method") }}</th><th>{{ tr("ARI, 10 groups") }}</th><th>NMI</th><th>{{ tr("Stability") }}</th><th>{{ tr("Groups chosen automatically") }}</th></tr>
+      {% for r in comparison %}<tr><td>{{ tr(r.method) }}</td>
       <td class="nowrap"><span class="bar" style="width:{{ (r.ari*160)|round|int }}px"></span> {{ '%.3f'|format(r.ari) }} &plusmn; {{ '%.3f'|format(r.ari_std) }}</td>
       <td>{{ '%.3f'|format(r.nmi) }}</td><td>{{ '%.2f'|format(r.stability) }}</td><td>{{ r.auto_k }} (ARI {{ '%.3f'|format(r.auto_ari) }})</td></tr>{% endfor %}
     </table></div>
-    <p>Every method was trained 5 times on different parts of the data; the table shows the average. Stability shows how similar the 5 answers are.</p>
+    <p>{{ tr("Every method was trained 5 times on different parts of the data; the table shows the average. Stability shows how similar the 5 answers are.") }}</p>
   </div>
 </section>
 <section class="window">
-  <h2>Real topics and found groups</h2>
+  <h2>{{ tr("Real topics and found groups") }}</h2>
   <div class="inside">
-    <p>How many test papers of each topic went to each group. Darker means more. One dark cell in a row is a good sign.</p>
+    <p>{{ tr("How many test papers of each topic went to each group. Darker means more. One dark cell in a row is a good sign.") }}</p>
     <div class="scroll"><table class="matrix">
-      <tr><th>Topic</th>{% for key in topics_vs_groups[0] if key != 'topic' %}<th>{{ key|replace('group ', '') }}</th>{% endfor %}</tr>
-      {% for r in topics_vs_groups %}<tr><th>{{ topic_names.get(r.topic, r.topic) }}</th>
+      <tr><th>{{ tr("Topic") }}</th>{% for key in topics_vs_groups[0] if key != 'topic' %}<th>{{ key|replace('group ', '') }}</th>{% endfor %}</tr>
+      {% for r in topics_vs_groups %}<tr><th>{{ tr(topic_names.get(r.topic, r.topic)) }}</th>
       {% for key, n in r.items() if key != 'topic' %}<td style="background:rgba(0,0,128,{{ n/200 }});color:{{ 'white' if n > 90 else 'black' }}">{{ n }}</td>{% endfor %}</tr>{% endfor %}
     </table></div>
-    <p><b>Groups:</b> {% for g in groups %}{{ g.group }}. {{ g.name }}{{ "; " if not loop.last }}{% endfor %}</p>
+    <p><b>{{ tr("Groups:") }}</b> {% for g in groups %}{{ g.group }}. {{ g.name }}{{ "; " if not loop.last }}{% endfor %}</p>
   </div>
 </section>
 <section class="window">
-  <h2>Can it notice a paper from another field?</h2>
+  <h2>{{ tr("Can it notice a paper from another field?") }}</h2>
   <div class="inside">
-    <p><b>Far fields:</b> 20 short texts written for this test (law, cooking, medicine and so on). A false alarm is an ordinary arXiv paper marked as unsuitable.</p>
-    <div class="scroll"><table><tr><th>Method</th><th>Far texts noticed</th><th>False alarms</th></tr>
-    {% for r in unknown_far %}<tr><td>{{ r.method }}</td><td>{{ '%.0f'|format(r.far_fields_found*100) }}%</td><td>{{ '%.1f'|format(r.false_alarms*100) }}%</td></tr>{% endfor %}</table></div>
-    <p><b>Near fields:</b> one arXiv topic was removed from training, then its papers were checked. This is much harder, because the topics share many words.</p>
-    <div class="scroll"><table><tr><th>Removed topic</th><th>Papers noticed</th></tr>
-    {% for r in unknown_near %}<tr><td>{{ topic_names.get(r.hidden_topic, r.hidden_topic) }}</td><td>{{ '%.0f'|format(r.found*100) }}%</td></tr>{% endfor %}</table></div>
+    <p><b>{{ tr("Far fields:") }}</b> {{ tr("20 short texts written for this test (law, cooking, medicine and so on). A false alarm is an ordinary arXiv paper marked as unsuitable.") }}</p>
+    <div class="scroll"><table><tr><th>{{ tr("Method") }}</th><th>{{ tr("Far texts noticed") }}</th><th>{{ tr("False alarms") }}</th></tr>
+    {% for r in unknown_far %}<tr><td>{{ tr(r.method) }}</td><td>{{ '%.0f'|format(r.far_fields_found*100) }}%</td><td>{{ '%.1f'|format(r.false_alarms*100) }}%</td></tr>{% endfor %}</table></div>
+    <p><b>{{ tr("Near fields:") }}</b> {{ tr("one arXiv topic was removed from training, then its papers were checked. This is much harder, because the topics share many words.") }}</p>
+    <div class="scroll"><table><tr><th>{{ tr("Removed topic") }}</th><th>{{ tr("Papers noticed") }}</th></tr>
+    {% for r in unknown_near %}<tr><td>{{ tr(topic_names.get(r.hidden_topic, r.hidden_topic)) }}</td><td>{{ '%.0f'|format(r.found*100) }}%</td></tr>{% endfor %}</table></div>
   </div>
 </section>
 {% endif %}

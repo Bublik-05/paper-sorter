@@ -15,6 +15,7 @@ from sklearn.manifold import TSNE
 
 import new_groups
 from clustering import LARGE_COLLECTION, MAX_PAPERS, METHODS, PaperClusters, check_papers
+from localization import COOKIE, LANGUAGES, language, language_link, tr, tr_message
 
 ROOT = Path(__file__).parent
 SITE_MODEL = ROOT / "models" / "site_model.joblib"
@@ -34,6 +35,14 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 busy = threading.Lock()
 upload_progress = {}
 state = {"model": None, "name": "", "main": True}     # the collection that is open now
+
+
+@app.after_request
+def remember_language(response):
+    chosen = request.args.get("lang")
+    if chosen in LANGUAGES:
+        response.set_cookie(COOKIE, chosen, max_age=31536000, httponly=True, samesite="Lax")
+    return response
 
 
 @app.template_filter("plain")
@@ -109,7 +118,9 @@ def draw_map(model):
 
 @app.context_processor
 def common():
-    return {"collection": state["name"], "is_main": state["main"],
+    return {"collection": tr(state["name"]) if state["main"] else state["name"],
+            "is_main": state["main"], "lang": language(), "tr": tr,
+            "language_link": language_link, "tr_message": tr_message,
             "elapsed_seconds": state.get("elapsed_seconds"),
             "damaged": state.get("damaged", 0), "repeated": state.get("repeated", 0), "methods": METHODS, "topic_names": TOPIC_NAMES}
 
@@ -250,7 +261,9 @@ def upload():
 @app.get("/upload/progress/<uuid:progress_id>")
 def progress_status(progress_id):
     status = upload_progress.get(str(progress_id))
-    return (status, 200, {"Cache-Control": "no-store"}) if status else ("", 204)
+    if status:
+        return {**status, "stage": tr_message(status["stage"])}, 200, {"Cache-Control": "no-store"}
+    return "", 204, {"Cache-Control": "no-store"}
 
 
 @app.post("/reset")

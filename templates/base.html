@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,16 +13,20 @@
     <img src="{{ url_for('static', filename='logo.svg') }}" width="96" height="96" alt="">
     <div>
       <h1>Paper Sorter</h1>
-      <p>Automatic grouping of scientific papers by research area</p>
+      <p>{{ tr("Automatic grouping of scientific papers by research area") }}</p>
     </div>
   </header>
   <nav>
     {% for endpoint, name in [('home', 'Groups'), ('check', 'Check a paper'), ('upload', 'Upload papers'), ('results', 'Experiments'), ('about', 'How it works')] %}
-    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} class="here" aria-current="page"{% endif %}>{{ name }}</a>
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} class="here" aria-current="page"{% endif %}>{{ tr(name) }}</a>
     {% endfor %}
+    <div class="language-switch" role="group" aria-label="{{ tr('Interface language') }}">
+      <a href="{{ language_link('en') }}" lang="en" aria-label="English"{% if lang == 'en' %} class="here" aria-current="true"{% endif %}>EN</a>
+      <a href="{{ language_link('ru') }}" lang="ru" aria-label="Русский"{% if lang == 'ru' %} class="here" aria-current="true"{% endif %}>RU</a>
+    </div>
   </nav>
   <main>{% block body %}{% endblock %}</main>
-  <footer><b>Authors: Пернебек Абылай, Хасан Жасурбек</b><br>Machine Learning project, 2026. Runs on this computer: papers are not sent to the internet.</footer>
+  <footer><b>{{ tr('Authors:') }} Пернебек Абылай, Хасан Жасурбек</b><br>{{ tr("Machine Learning project, 2026. Runs on this computer: papers are not sent to the internet.") }}</footer>
 </div>
 {% block script %}{% endblock %}
 </body>

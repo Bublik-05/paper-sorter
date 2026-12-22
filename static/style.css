@@ -9,6 +9,8 @@ header img { flex: none; image-rendering: pixelated; }
 h1 { margin: 0; font: bold 40px/1.1 "Times New Roman", Times, serif; color: #ff0; text-shadow: 2px 2px 0 #000; }
 header p { margin: 4px 0 0; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0; }
+.language-switch { display: flex; gap: 4px; margin-left: auto; }
+.language-switch a { padding-inline: 8px; }
 nav a, .button, button { display: inline-block; padding: 6px 12px; font: inherit; color: #000; text-decoration: none; background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; cursor: pointer; }
 nav a.here, button:active, .button:active { border-color: #404040 #fff #fff #404040; background: #dfdfdf; }
 /* Looks bold but keeps the same width, so the other buttons do not move. */
