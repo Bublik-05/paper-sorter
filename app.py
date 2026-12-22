@@ -4,19 +4,24 @@ import json
 import re
 import threading
 from pathlib import Path
+from time import perf_counter
 
 import joblib
+import numpy as np
 import pandas as pd
 from flask import Flask, Response, abort, redirect, render_template, request, url_for
+from sklearn.decomposition import TruncatedSVD
 from sklearn.manifold import TSNE
 
 import new_groups
-from clustering import METHODS, PaperClusters, check_papers
+from clustering import LARGE_COLLECTION, MAX_PAPERS, METHODS, PaperClusters, check_papers
 
 ROOT = Path(__file__).parent
 SITE_MODEL = ROOT / "models" / "site_model.joblib"
 PAGE = 25                       # papers on one page
-MAX_UPLOAD = 5000
+MAX_UPLOAD = MAX_PAPERS
+MAX_UPLOAD_MB = 256
+MAP_SAMPLE = 2_000
 OTHER_NAMES = {"title": ["paper title", "article title", "document title", "name"],
                "abstract": ["summary", "annotation", "description"], "topic": ["label"]}
 TOPIC_NAMES = {"astro-ph": "Astrophysics", "cond-mat": "Condensed matter", "cs": "Computer science",
@@ -25,8 +30,9 @@ TOPIC_NAMES = {"astro-ph": "Astrophysics", "cond-mat": "Condensed matter", "cs":
                "quant-ph": "Quantum physics", "stat": "Statistics"}
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 busy = threading.Lock()
+upload_progress = {}
 state = {"model": None, "name": "", "main": True}     # the collection that is open now
 
 
@@ -42,7 +48,7 @@ def current():
         if not SITE_MODEL.exists():
             abort(503, "The model is not ready yet. Run 'python experiment.py' first.")
         # joblib files can run code, so only our own file from experiment.py is opened here.
-        state.update(model=joblib.load(SITE_MODEL), name="ArXiv-10 sample", main=True)
+        state.update(model=joblib.load(SITE_MODEL), name="ArXiv-10 sample", main=True, elapsed_seconds=None)
     return state["model"]
 
 
@@ -58,7 +64,8 @@ def read_table(data):
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError:
             text = data.decode("cp1251")            # ordinary "CSV" from Excel on our computers
-        papers = pd.read_csv(io.StringIO(text), sep=None, engine="python", on_bad_lines=damaged.append)
+        papers = pd.read_csv(io.StringIO(text), sep=None, engine="python",
+                             on_bad_lines=damaged.append, nrows=MAX_UPLOAD + 1)
     except Exception as problem:
         raise ValueError("This file cannot be read. It must be a CSV table.") from problem
     if len(damaged) > len(papers) / 5:
@@ -81,7 +88,21 @@ def check_english(papers):
 
 def draw_map(model):
     """Put every paper on a flat picture: similar papers are placed close together."""
-    vectors = model.vectors.toarray() if hasattr(model.vectors, "toarray") else model.vectors
+    model.map_rows = slice(None)
+    if len(model.papers) > LARGE_COLLECTION:
+        rng = np.random.default_rng(42)
+        representatives = np.array([rng.choice(np.flatnonzero(model.labels == group))
+                                    for group in np.unique(model.labels)])
+        remaining = np.setdiff1d(np.arange(len(model.papers)), representatives)
+        selected = rng.choice(remaining, MAP_SAMPLE - len(representatives), replace=False)
+        model.map_rows = np.sort(np.concatenate([representatives, selected]))
+    vectors = model.vectors[model.map_rows]
+    if hasattr(vectors, "toarray"):
+        if len(model.papers) > LARGE_COLLECTION and vectors.shape[1] > 50:
+            # Keep enough dimensions for t-SNE while avoiding a dense TF-IDF matrix.
+            vectors = TruncatedSVD(50, random_state=42).fit_transform(vectors)
+        else:
+            vectors = vectors.toarray()
     perplexity = min(30, (len(vectors) - 1) / 3)
     return TSNE(2, random_state=42, init="pca", metric="cosine", perplexity=perplexity).fit_transform(vectors)
 
@@ -89,6 +110,7 @@ def draw_map(model):
 @app.context_processor
 def common():
     return {"collection": state["name"], "is_main": state["main"],
+            "elapsed_seconds": state.get("elapsed_seconds"),
             "damaged": state.get("damaged", 0), "repeated": state.get("repeated", 0), "methods": METHODS, "topic_names": TOPIC_NAMES}
 
 
@@ -102,8 +124,10 @@ def home():
 @app.get("/map.json")
 def map_json():
     model = current()
-    points = [[round(float(x), 2), round(float(y), 2), int(group) + 1, int(second) + 1, plain(title)]
-              for (x, y), group, second, title in zip(model.map, model.labels, model.second, model.papers["title"])]
+    rows = getattr(model, "map_rows", slice(None))
+    points = [[round(float(x), 4), round(float(y), 4), int(group) + 1, int(second) + 1, plain(title)]
+              for (x, y), group, second, title in zip(model.map, model.labels[rows], model.second[rows],
+                                                      model.papers["title"].iloc[rows])]
     return Response(json.dumps(points), mimetype="application/json")
 
 
@@ -181,12 +205,23 @@ def delete_new_group():
 @app.route("/upload", methods=["GET", "POST"])
 def upload():
     if request.method == "GET":
-        return render_template("upload.html", error=None, limit=MAX_UPLOAD)
+        return render_template("upload.html", error=None, limit=MAX_UPLOAD, limit_mb=MAX_UPLOAD_MB)
     if not busy.acquire(blocking=False):
         return render_template("upload.html", error="Another file is being processed. Please wait.",
-                               limit=MAX_UPLOAD), 409
+                               limit=MAX_UPLOAD, limit_mb=MAX_UPLOAD_MB), 409
+    progress_id = None
+
+    def report(percent, stage):
+        if progress_id:
+            upload_progress[progress_id] = {"percent": percent, "stage": stage}
+
     try:
+        started = perf_counter()
         file = request.files.get("file")
+        candidate = request.form.get("progress_id", "")
+        if re.fullmatch(r"[a-f0-9-]{36}", candidate):
+            progress_id = candidate
+        report(10, "Reading the CSV file…")
         if not file or not file.filename:
             raise ValueError("Please choose a CSV file.")
         papers, damaged = read_table(file.read())
@@ -198,19 +233,34 @@ def upload():
         wanted = request.form.get("k", "").strip()
         if wanted and not wanted.isdigit():
             raise ValueError("The number of groups must be a whole number.")
-        model = PaperClusters().fit(papers, request.form.get("method", "combined"), int(wanted) if wanted else None)
+        model = PaperClusters().fit(papers, request.form.get("method", "combined"),
+                                    int(wanted) if wanted else None, progress=report if progress_id else None)
+        report(95, "Drawing the map…")
         model.map = draw_map(model)
-        state.update(model=model, name=file.filename, main=False, damaged=damaged, repeated=rows - len(papers))
+        state.update(model=model, name=file.filename, main=False, damaged=damaged,
+                     repeated=rows - len(papers), elapsed_seconds=perf_counter() - started)
         return redirect(url_for("home"))
     except ValueError as problem:
-        return render_template("upload.html", error=str(problem), limit=MAX_UPLOAD), 400
+        return render_template("upload.html", error=str(problem), limit=MAX_UPLOAD, limit_mb=MAX_UPLOAD_MB), 400
     finally:
+        upload_progress.pop(progress_id, None)
         busy.release()
+
+
+@app.get("/upload/progress/<uuid:progress_id>")
+def progress_status(progress_id):
+    status = upload_progress.get(str(progress_id))
+    return (status, 200, {"Cache-Control": "no-store"}) if status else ("", 204)
 
 
 @app.post("/reset")
 def reset():
-    state["model"] = None
+    if not busy.acquire(blocking=False):
+        return render_template("error.html", text="A collection is being processed. Please wait."), 409
+    try:
+        state["model"] = None
+    finally:
+        busy.release()
     return redirect(url_for("home"))
 
 
@@ -228,7 +278,12 @@ def export():
     for column in table.select_dtypes(exclude="number"):
         # A cell that starts with = + - @ would be run by Excel as a formula.
         table[column] = table[column].astype(str).str.replace(r"^([=+\-@])", r"'\1", regex=True)
-    return Response("\ufeff" + table.to_csv(index=False), mimetype="text/csv",
+    def csv_chunks():
+        yield "\ufeff"
+        for start in range(0, len(table), 2_000):
+            yield table.iloc[start:start + 2_000].to_csv(index=False, header=start == 0)
+
+    return Response(csv_chunks(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=groups.csv"})
 
 
@@ -250,7 +305,7 @@ def about():
 @app.errorhandler(413)
 @app.errorhandler(503)
 def problem(error):
-    text = "The file is too big: the limit is 20 MB." if error.code == 413 else error.description
+    text = f"The file is too big: the limit is {MAX_UPLOAD_MB} MiB." if error.code == 413 else error.description
     return render_template("error.html", text=text), error.code
 
 

@@ -5,6 +5,7 @@
   <h2>{{ collection }}</h2>
   <div class="inside">
     <p><b>{{ model.papers|length }}</b> papers were sorted into <b>{{ model.k }}</b> groups. Method: {{ methods[model.method] }}.</p>
+    {% if elapsed_seconds is not none %}<p>Processing time: <b>{{ '%.2f'|format(elapsed_seconds) }} seconds</b>.</p>{% endif %}
     {% if not is_main and (damaged or repeated) %}<p>Skipped rows: {{ repeated }} repeated or empty, {{ damaged }} damaged.</p>{% endif %}
     <form method="post" action="{{ url_for('reset') }}">
       <a class="button" href="{{ url_for('export') }}">Save as CSV</a>
@@ -16,6 +17,7 @@
   <h2>Map of papers</h2>
   <div class="inside">
     <p>Every dot is a paper. Choose a group to see its papers, or click a dot to open its group.</p>
+    {% if model.map|length < model.papers|length %}<p>The map shows {{ model.map|length }} papers sampled from all groups. Group lists and CSV export include the full collection.</p>{% endif %}
     <p><label for="pick">Show group:</label>
     <select id="pick"><option value="0">none</option>{% for g in groups %}<option value="{{ g.group }}"{% if loop.first %} selected{% endif %}>{{ g.group }}. {{ g.name }}</option>{% endfor %}</select></p>
     <p class="legend"><span class="dot full"></span> papers of this group
@@ -32,7 +34,7 @@
       {% for g in groups %}
       <tr><td>{{ g.group }}</td><td>{{ g.papers }}</td>
       <td><a href="{{ url_for('group', number=g.group) }}"><b>{{ g.name }}</b></a><br>{{ g.keywords }}</td>
-      <td>{{ g.typical[0]|plain }}</td></tr>
+      <td>{% if g.typical %}{{ g.typical[0]|plain }}{% endif %}</td></tr>
       {% endfor %}
     </table>
   </div>
